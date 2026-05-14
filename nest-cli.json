@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json.schemastore.org/nest-cli",
+  "collection": "@nestjs/schematics",
+  "sourceRoot": "apps/Senior-Back-End-Developer-Nest-js/src",
+  "compilerOptions": {
+    "deleteOutDir": true,
+    "webpack": true,
+    "tsConfigPath": "apps/Senior-Back-End-Developer-Nest-js/tsconfig.app.json"
+  },
+  "monorepo": true,
+  "root": "apps/Senior-Back-End-Developer-Nest-js",
+  "projects": {
+    "Senior-Back-End-Developer-Nest-js": {
+      "type": "application",
+      "root": "apps/Senior-Back-End-Developer-Nest-js",
+      "entryFile": "main",
+      "sourceRoot": "apps/Senior-Back-End-Developer-Nest-js/src",
+      "compilerOptions": {
+        "tsConfigPath": "apps/Senior-Back-End-Developer-Nest-js/tsconfig.app.json"
+      }
+    },
+    "audit": {
+      "type": "application",
+      "root": "apps/audit",
+      "entryFile": "main",
+      "sourceRoot": "apps/audit/src",
+      "compilerOptions": {
+        "tsConfigPath": "apps/audit/tsconfig.app.json"
+      }
+    },
+    "orders": {
+      "type": "application",
+      "root": "apps/orders",
+      "entryFile": "main",
+      "sourceRoot": "apps/orders/src",
+      "compilerOptions": {
+        "tsConfigPath": "apps/orders/tsconfig.app.json"
+      }
+    }
+  }
+}
