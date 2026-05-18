@@ -1,4 +1,5 @@
-import { Order, OrderStatus } from '../entities/order';
+import { Order } from '../entities/order';
+import { OrderStatus } from '../enums/order-status.enum';
 
 /**
  * Puerto Secundario (Interface)
@@ -7,9 +8,9 @@ import { Order, OrderStatus } from '../entities/order';
 export interface IOrderRepository {
   create(order: Order): Promise<Order>;
   findById(id: string): Promise<Order | null>;
-  findAll(): Promise<Order[]>;
+  findAll(filters?: { status?: OrderStatus; userId?: string }, pagination?: { page: number; limit: number }): Promise<{ data: Order[]; total: number }>;
   updateStatus(id: string, newStatus: OrderStatus): Promise<Order>;
-  search(keyword: string): Promise<Order[]>; // BONUS: Full-Text Search
+  search(keyword: string, pagination?: { page: number; limit: number }): Promise<{ data: Order[]; total: number }>; // BONUS: Full-Text Search
 }
 
 // Token de Inyección de Dependencias

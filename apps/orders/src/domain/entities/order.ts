@@ -35,7 +35,7 @@ export class Order {
 
   // Máquina de estados lógicos: reglas de negocio Puras.
   canTransitionTo(newStatus: OrderStatus): boolean {
-    const transitions = {
+    const transitions: Record<OrderStatus, OrderStatus[]> = {
       [OrderStatus.PENDING]: [OrderStatus.PROCESSING],
       [OrderStatus.PROCESSING]: [OrderStatus.SHIPPED, OrderStatus.CANCELLED],
       [OrderStatus.SHIPPED]: [OrderStatus.DELIVERED],

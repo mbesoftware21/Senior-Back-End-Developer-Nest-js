@@ -3,20 +3,35 @@ import { AuditController } from './audit.controller';
 import { AuditService } from './audit.service';
 
 describe('AuditController', () => {
-  let auditController: AuditController;
+  let controller: AuditController;
+  let service: jest.Mocked<AuditService>;
 
   beforeEach(async () => {
-    const app: TestingModule = await Test.createTestingModule({
+    const mockService = {
+      createLog: jest.fn(),
+      findByOrderId: jest.fn(),
+    };
+
+    const module: TestingModule = await Test.createTestingModule({
       controllers: [AuditController],
-      providers: [AuditService],
+      providers: [
+        { provide: AuditService, useValue: mockService },
+      ],
     }).compile();
 
-    auditController = app.get<AuditController>(AuditController);
+    controller = module.get<AuditController>(AuditController);
+    service = module.get(AuditService) as any;
   });
 
-  describe('root', () => {
-    it('should return "Hello World!"', () => {
-      expect(auditController.getHello()).toBe('Hello World!');
-    });
+  it('should call service.createLog when handling an event', async () => {
+    const payload = { orderId: '1', action: 'CREATED' };
+    await controller.handleAuditLogCreated(payload);
+    expect(service.createLog).toHaveBeenCalledWith(payload);
+  });
+
+  it('should call service.findByOrderId when getting history', async () => {
+    const orderId = '123';
+    await controller.getHistory(orderId);
+    expect(service.findByOrderId).toHaveBeenCalledWith(orderId);
   });
 });

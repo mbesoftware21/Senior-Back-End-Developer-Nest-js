@@ -1,4 +1,4 @@
-import { Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { Inject, Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { IOrderRepository } from '../../domain/ports/order.repository.port';
 import { IAuditLogger } from '../../domain/ports/audit.logger.port';
 import { OrderStatus } from '../../domain/enums/order-status.enum';
@@ -13,7 +13,13 @@ export class UpdateOrderStatusUseCase {
 
   async execute(orderId: string, newStatus: OrderStatus): Promise<Order> {
     // 1. Recuperar datos desde la base de datos a través del puerto
-    const order = await this.orderRepository.findById(orderId);
+    let order;
+    try {
+      order = await this.orderRepository.findById(orderId);
+    } catch (err) {
+      throw new BadRequestException(`ID de orden inválido: ${orderId}`);
+    }
+
     if (!order) {
       throw new NotFoundException(`La orden con id ${orderId} no fue encontrada.`);
     }
@@ -21,8 +27,11 @@ export class UpdateOrderStatusUseCase {
     const previousStatus = order.status;
 
     // 2. Delegar la verificación y transición a la Entidad Pura de Dominio
-    // Si la transición es inválida (ej: PENDING -> SHIPPED), el dominio lanzará la excepción.
-    order.transitionTo(newStatus);
+    try {
+      order.transitionTo(newStatus);
+    } catch (err) {
+      throw new BadRequestException(err instanceof Error ? err.message : 'Cambio de estado inválido');
+    }
 
     // 3. Persistir en la base de datos mediante de la interfaz
     const updatedOrder = await this.orderRepository.updateStatus(orderId, order.status);

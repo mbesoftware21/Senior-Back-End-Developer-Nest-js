@@ -29,9 +29,27 @@ export class OrderRepositoryAdapter implements IOrderRepository {
     return this.toDomain(ormEntity);
   }
 
-  async findAll(): Promise<Order[]> {
-    const ormEntities = await this.repository.find();
-    return ormEntities.map(e => this.toDomain(e));
+  async findAll(
+    filters?: { status?: OrderStatus; userId?: string },
+    pagination?: { page: number; limit: number },
+  ): Promise<{ data: Order[]; total: number }> {
+    const { page = 1, limit = 10 } = pagination || {};
+    const skip = (page - 1) * limit;
+
+    const [entities, total] = await this.repository.findAndCount({
+      where: {
+        ...(filters?.status && { status: filters.status }),
+        ...(filters?.userId && { userId: filters.userId }),
+      },
+      skip,
+      take: limit,
+      order: { createdAt: 'DESC' },
+    });
+
+    return {
+      data: entities.map((e) => this.toDomain(e)),
+      total,
+    };
   }
 
   async updateStatus(id: string, newStatus: OrderStatus): Promise<Order> {
@@ -39,18 +57,33 @@ export class OrderRepositoryAdapter implements IOrderRepository {
     return (await this.findById(id))!;
   }
 
-  // BONUS: Full-Text Search usando `to_tsvector` nativo de PostgreSQL
-  async search(keyword: string): Promise<Order[]> {
-    const ormEntities = await this.repository
-      .createQueryBuilder('order')
-      .where(`to_tsvector('simple', order."userId" || ' ' || order.status::text) @@ to_tsquery('simple', :query)`, {
-        query: `${keyword}:*`, // Busca prefijos
-      })
-      .getMany();
-    return ormEntities.map(e => this.toDomain(e));
+  async search(
+    keyword: string,
+    pagination?: { page: number; limit: number },
+  ): Promise<{ data: Order[]; total: number }> {
+    const { page = 1, limit = 10 } = pagination || {};
+    const skip = (page - 1) * limit;
+
+    const queryBuilder = this.repository.createQueryBuilder('o');
+
+    queryBuilder.where(
+      `(to_tsvector('simple', o."userId") || to_tsvector('simple', o.items::text)) @@ plainto_tsquery('simple', :query)`,
+      {
+        query: keyword,
+      },
+    );
+
+    const [ormEntities, total] = await queryBuilder
+      .skip(skip)
+      .take(limit)
+      .getManyAndCount();
+
+    return {
+      data: ormEntities.map((e) => this.toDomain(e)),
+      total,
+    };
   }
 
-  // Mapeador (Mapper): Convierte infraestrucutra ORM a dominio puro
   private toDomain(ormEntity: OrderOrmEntity): Order {
     return new Order({
       id: ormEntity.id,
